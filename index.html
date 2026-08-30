@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Invoice Generator</title>
+<style>
+  :root{
+    --paper:#FBFAF7;
+    --ink:#16201F;
+    --teal:#1B4B49;
+    --teal-dark:#0F302E;
+    --line:#D8D3C7;
+    --panel:#F1EFE8;
+    --amber:#C98A2C;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:#EDEAE2;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    color:var(--ink);
+    padding:24px 12px 80px;
+  }
+  .sheet{
+    max-width:820px;
+    margin:0 auto;
+    background:var(--paper);
+    border:1px solid var(--line);
+    box-shadow:0 6px 24px rgba(0,0,0,0.08);
+    padding:44px 40px 36px;
+    position:relative;
+  }
+  /* roofline signature divider */
+  .roofline{
+    width:100%;
+    height:14px;
+    margin:22px 0;
+    background-image:
+      linear-gradient(135deg, transparent 49%, var(--teal) 49%, var(--teal) 51%, transparent 51%),
+      linear-gradient(45deg, transparent 49%, var(--teal) 49%, var(--teal) 51%, transparent 51%);
+    background-size:24px 14px;
+    background-repeat:repeat-x;
+    background-position:0 0, 12px 0;
+    opacity:0.55;
+  }
+  .top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:20px;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand svg{width:56px;height:44px;flex-shrink:0;}
+  .brand-name{
+    font-size:22px;
+    font-weight:800;
+    letter-spacing:0.2px;
+    outline:none;
+    min-width:120px;
+  }
+  .inv-title{
+    text-align:right;
+  }
+  .inv-title h1{
+    margin:0;
+    font-size:38px;
+    font-weight:900;
+    letter-spacing:1px;
+    color:var(--teal-dark);
+  }
+  .inv-no{
+    font-size:15px;
+    color:#555;
+    margin-top:4px;
+  }
+  .inv-no span[contenteditable]{
+    outline:none;
+    border-bottom:1px dashed var(--line);
+    padding:0 2px;
+  }
+
+  .grid-two{
+    display:flex;
+    justify-content:space-between;
+    gap:30px;
+    margin-top:10px;
+  }
+  .block h3{
+    font-size:12px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--teal);
+    margin:0 0 8px;
+  }
+  .field-row{
+    font-size:14.5px;
+    margin:3px 0;
+    line-height:1.5;
+  }
+  .field-row b{ font-weight:700; }
+  [contenteditable]{
+    outline:none;
+  }
+  [contenteditable]:hover, [contenteditable]:focus{
+    background:rgba(27,75,73,0.06);
+    border-radius:3px;
+  }
+  .from-block{ text-align:right; font-style:italic; font-size:14.5px; color:#333; }
+
+  hr.rule{
+    border:none;
+    border-top:1px solid var(--ink);
+    margin:26px 0 18px;
+  }
+
+  table.job{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:6px;
+  }
+  table.job thead th{
+    background:var(--teal-dark);
+    color:#fff;
+    text-align:left;
+    font-size:13px;
+    letter-spacing:0.3px;
+    padding:10px 12px;
+    font-weight:600;
+  }
+  table.job tbody td{
+    padding:10px 12px;
+    font-size:14.5px;
+    background:var(--panel);
+    border-bottom:2px solid var(--paper);
+    vertical-align:top;
+  }
+  table.job tbody tr:nth-child(1) td{ font-weight:700; }
+
+  .scope{
+    margin-top:14px;
+  }
+  .scope-row{
+    margin:10px 0;
+    font-size:14.5px;
+    line-height:1.55;
+  }
+  .scope-row .tag{
+    font-weight:700;
+    text-decoration:underline;
+  }
+  .scope textarea{
+    width:100%;
+    border:none;
+    background:transparent;
+    font-family:inherit;
+    font-size:14.5px;
+    line-height:1.55;
+    resize:vertical;
+    outline:none;
+    min-height:24px;
+  }
+  .scope textarea:hover, .scope textarea:focus{
+    background:rgba(27,75,73,0.06);
+    border-radius:3px;
+  }
+  .remove-scope{
+    float:right;
+    border:none;
+    background:none;
+    color:#B04A3B;
+    font-size:12px;
+    cursor:pointer;
+    opacity:0.6;
+  }
+  .remove-scope:hover{ opacity:1; }
+  .add-btn{
+    border:1px dashed var(--teal);
+    background:transparent;
+    color:var(--teal);
+    font-size:13px;
+    padding:6px 12px;
+    border-radius:5px;
+    cursor:pointer;
+    margin-top:6px;
+  }
+  .add-btn:hover{ background:rgba(27,75,73,0.08); }
+
+  .items-wrap{ margin-top:20px; }
+  table.items{
+    width:100%;
+    border-collapse:collapse;
+  }
+  table.items th{
+    text-align:left;
+    font-size:12px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    color:#666;
+    border-bottom:1px solid var(--ink);
+    padding:6px 8px;
+  }
+  table.items th.num, table.items td.num{ text-align:right; }
+  table.items td{
+    padding:8px;
+    font-size:14.5px;
+    border-bottom:1px solid var(--line);
+  }
+  table.items td input{
+    width:100%;
+    border:none;
+    background:transparent;
+    font-family:inherit;
+    font-size:14.5px;
+    outline:none;
+    padding:2px 4px;
+  }
+  table.items td input.num{ text-align:right; }
+  table.items td input:hover, table.items td input:focus{
+    background:rgba(27,75,73,0.06);
+    border-radius:3px;
+  }
+  .del-item{
+    border:none;background:none;color:#B04A3B;cursor:pointer;font-size:15px;opacity:0.5;
+  }
+  .del-item:hover{ opacity:1; }
+
+  .totals{
+    display:flex;
+    justify-content:flex-end;
+    margin-top:14px;
+  }
+  .totals-box{
+    min-width:260px;
+  }
+  .totals-line{
+    display:flex;
+    justify-content:space-between;
+    font-size:14.5px;
+    padding:5px 4px;
+  }
+  .totals-line.due{
+    background:var(--panel);
+    border:1px solid var(--line);
+    padding:12px 14px;
+    margin-top:6px;
+    font-size:16px;
+  }
+  .totals-line.due b{ color:var(--teal-dark); }
+  .totals-line.due .amt{
+    font-weight:800;
+    font-size:19px;
+    color:var(--amber);
+    outline:none;
+    min-width:100px;
+    text-align:right;
+  }
+
+  .terms{
+    margin-top:30px;
+  }
+  .terms h3{
+    font-size:13px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    margin:0 0 8px;
+  }
+  .terms textarea{
+    width:100%;
+    border:none;
+    background:transparent;
+    font-family:inherit;
+    font-size:13.5px;
+    color:#444;
+    line-height:1.6;
+    min-height:60px;
+    resize:vertical;
+    outline:none;
+  }
+  .terms textarea:hover, .terms textarea:focus{
+    background:rgba(27,75,73,0.06);
+    border-radius:3px;
+  }
+
+  .toolbar{
+    max-width:820px;
+    margin:0 auto 16px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .toolbar button{
+    background:var(--teal-dark);
+    color:#fff;
+    border:none;
+    padding:10px 18px;
+    border-radius:6px;
+    font-size:14px;
+    cursor:pointer;
+  }
+  .toolbar button.secondary{
+    background:#fff;
+    color:var(--teal-dark);
+    border:1px solid var(--teal-dark);
+  }
+  .toolbar button:hover{ opacity:0.9; }
+  .hint{
+    max-width:820px;
+    margin:0 auto 14px;
+    font-size:13px;
+    color:#6b6b6b;
+  }
+
+  @media print{
+    body{ background:#fff; padding:0; }
+    .toolbar, .hint, .remove-scope, .add-btn, .del-item{ display:none !important; }
+    .sheet{ box-shadow:none; border:none; max-width:100%; }
+    input, textarea{ border:none !important; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="hint">Tap any text to edit it. Use the buttons below to add line items or scope rows, then print or save as PDF when it's ready.</div>
+  <div class="toolbar">
+    <button onclick="window.print()">Print / Save as PDF</button>
+    <button class="secondary" onclick="addItem()">+ Add line item</button>
+    <button class="secondary" onclick="addScope()">+ Add scope section</button>
+  </div>
+
+  <div class="sheet">
+    <div class="top">
+      <div class="brand">
+        <svg viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="10,45 35,15 60,45" fill="none" stroke="#1B4B49" stroke-width="4" stroke-linejoin="round"/>
+          <polygon points="40,50 65,20 90,50" fill="none" stroke="#1B4B49" stroke-width="4" stroke-linejoin="round"/>
+          <rect x="24" y="32" width="7" height="7" fill="#1B4B49"/>
+          <rect x="54" y="37" width="7" height="7" fill="#1B4B49"/>
+        </svg>
+        <div class="brand-name" contenteditable="true">Your Company</div>
+      </div>
+      <div class="inv-title">
+        <h1>INVOICE</h1>
+        <div class="inv-no">No: <span contenteditable="true">10001</span></div>
+      </div>
+    </div>
+
+    <div class="roofline"></div>
+
+    <div class="grid-two">
+      <div class="block">
+        <h3>Bill To</h3>
+        <div class="field-row"><b>Name:</b> <span contenteditable="true">Client Name</span></div>
+        <div class="field-row"><b>Address:</b> <span contenteditable="true">Client Address</span></div>
+        <div class="field-row"><b>Phone:</b> <span contenteditable="true">000-000-0000</span></div>
+      </div>
+      <div class="block from-block">
+        <div class="field-row" contenteditable="true">Your Company</div>
+        <div class="field-row" contenteditable="true">(000) 000-0000</div>
+      </div>
+    </div>
+
+    <hr class="rule">
+
+    <table class="job">
+      <thead>
+        <tr><th>Property Name</th><th>Address</th><th>Start Date</th><th>Date Completed</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td contenteditable="true">Property / Project</td>
+          <td contenteditable="true">Job Address</td>
+          <td contenteditable="true">MM-DD-YYYY</td>
+          <td contenteditable="true">MM-DD-YYYY</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="scope" id="scopeWrap">
+      <div class="scope-row">
+        <button class="remove-scope" onclick="this.parentElement.remove()">remove</button>
+        <span class="tag">INTERIOR:</span>
+        <textarea rows="1" oninput="autoGrow(this)">Describe interior work here.</textarea>
+      </div>
+      <div class="scope-row">
+        <button class="remove-scope" onclick="this.parentElement.remove()">remove</button>
+        <span class="tag">EXTERIOR:</span>
+        <textarea rows="1" oninput="autoGrow(this)">Describe exterior work here.</textarea>
+      </div>
+    </div>
+    <button class="add-btn" onclick="addScope()">+ Add scope section</button>
+
+    <div class="items-wrap">
+      <table class="items" id="itemsTable">
+        <thead>
+          <tr>
+            <th>Description</th>
+            <th class="num" style="width:90px;">Qty</th>
+            <th class="num" style="width:120px;">Rate</th>
+            <th class="num" style="width:120px;">Amount</th>
+            <th style="width:26px;"></th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody">
+          <tr>
+            <td><input type="text" value="Labor & materials" oninput="calcTotals()"></td>
+            <td><input type="number" class="num" value="1" min="0" step="1" oninput="calcTotals()"></td>
+            <td><input type="number" class="num" value="0.00" min="0" step="0.01" oninput="calcTotals()"></td>
+            <td class="num amt-cell">$0.00</td>
+            <td><button class="del-item" onclick="removeItem(this)">✕</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="totals">
+      <div class="totals-box">
+        <div class="totals-line"><span>Subtotal</span><span id="subtotal">$0.00</span></div>
+        <div class="totals-line due">
+          <span><b>AMOUNT DUE</b></span>
+          <span class="amt" id="totalOverride" contenteditable="true">$0.00</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="terms">
+      <h3>Terms and Conditions</h3>
+      <textarea rows="2" oninput="autoGrow(this)">Amount includes material and labor charges. Invoice is sent once all agreed upon work has been completed. Payments must be made by the due date. Late payments may incur fees.</textarea>
+    </div>
+  </div>
+
+<script>
+function fmt(n){
+  return '$' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function calcTotals(){
+  let rows = document.querySelectorAll('#itemsBody tr');
+  let subtotal = 0;
+  rows.forEach(r=>{
+    let qty = parseFloat(r.children[1].querySelector('input').value) || 0;
+    let rate = parseFloat(r.children[2].querySelector('input').value) || 0;
+    let amt = qty * rate;
+    r.querySelector('.amt-cell').textContent = fmt(amt);
+    subtotal += amt;
+  });
+  document.getElementById('subtotal').textContent = fmt(subtotal);
+  document.getElementById('totalOverride').textContent = fmt(subtotal);
+}
+function addItem(){
+  let tbody = document.getElementById('itemsBody');
+  let tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input type="text" value="New item" oninput="calcTotals()"></td>
+    <td><input type="number" class="num" value="1" min="0" step="1" oninput="calcTotals()"></td>
+    <td><input type="number" class="num" value="0.00" min="0" step="0.01" oninput="calcTotals()"></td>
+    <td class="num amt-cell">$0.00</td>
+    <td><button class="del-item" onclick="removeItem(this)">✕</button></td>
+  `;
+  tbody.appendChild(tr);
+  calcTotals();
+}
+function removeItem(btn){
+  btn.closest('tr').remove();
+  calcTotals();
+}
+function addScope(){
+  let wrap = document.getElementById('scopeWrap');
+  let div = document.createElement('div');
+  div.className = 'scope-row';
+  div.innerHTML = `
+    <button class="remove-scope" onclick="this.parentElement.remove()">remove</button>
+    <span class="tag" contenteditable="true">SECTION:</span>
+    <textarea rows="1" oninput="autoGrow(this)">Describe work here.</textarea>
+  `;
+  wrap.appendChild(div);
+}
+function autoGrow(el){
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
+document.querySelectorAll('textarea').forEach(autoGrow);
+calcTotals();
+// allow manual override of amount due to break the auto-link once user edits it directly
+document.getElementById('totalOverride').addEventListener('focus', function(){
+  this.dataset.manual = 'true';
+});
+</script>
+</body>
+</html>
